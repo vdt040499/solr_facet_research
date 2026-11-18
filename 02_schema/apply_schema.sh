@@ -1,9 +1,19 @@
 #!/bin/bash
 
-# Script để apply lại schema cho container Solr 9 duy nhất.
+# Script để apply lại schema cho container Solr 9 local (service solr_9_libtest
+# trong docker-compose.yml).
 # Dùng khi bạn sửa managed-schema.xml/solrconfig.xml trong wordcloud_config_solr/
-# và muốn container đang chạy nạp lại config đó (mount configset không tự
-# reload — phải xóa và tạo lại core).
+# và muốn container đang chạy nạp lại config đó.
+#
+# Cách docker-compose.yml dựng container:
+#   - Từng file conf trong wordcloud_config_solr/conf/ được mount :ro đè lên
+#     configset _default của Solr (không mount cả thư mục configset).
+#   - Jar plugin + models/ VnCoreNLP mount ở ngoài Solr home
+#     (SOLR_PLUGIN_LIB_DIR, mặc định /opt/solr-plugin-lib), nạp qua <lib> trong
+#     solrconfig.xml — không nằm trong instanceDir của core.
+#   - Core được precreate từ _default lúc container khởi động lần đầu. Core giữ
+#     BẢN COPY conf tại thời điểm tạo, nên sửa file trên host không tự áp vào
+#     core — phải xóa và tạo lại core từ _default.
 #
 # CHỈ DÙNG CHO LOCAL (standalone, 1 core mount file trực tiếp từ host). Cách
 # "sửa file rồi xóa/tạo lại core" này KHÔNG áp dụng cho Solr testing
@@ -37,10 +47,13 @@ cd "${REPO_ROOT}"
 COLLECTION_NAME="${1:-topic_10236707}"
 
 # Cấu hình Solr 9
-SERVICE_NAME="solr_9"           # Service name trong docker-compose
-CONTAINER_NAME="solr_9"         # Container name
-SOLR_URL="http://localhost:8983/solr"
-CONFIGSET_PATH="/opt/solr/server/solr/configsets/wordcloud_config"
+SERVICE_NAME="solr_9_libtest"           # Service name trong docker-compose
+CONTAINER_NAME="solr_9_libtest"         # Container name
+# Cùng biến với docker-compose.yml để port luôn khớp
+SOLR_LIBTEST_PORT="${SOLR_LIBTEST_PORT:-8984}"
+SOLR_URL="http://localhost:${SOLR_LIBTEST_PORT}/solr"
+# Configset mà docker-compose.yml mount file conf vào (xem đầu file)
+CONFIGSET_PATH="/opt/solr/server/solr/configsets/_default"
 
 # Màu sắc
 GREEN='\033[0;32m'
@@ -66,9 +79,9 @@ fi
 echo -e "${GREEN}✅ Solr đang chạy${NC}"
 echo ""
 
-# Bước 2: Xóa collection cũ (nếu có) — cần deleteInstanceDir để dọn sạch
-# lib/ và models/ cũ trên đĩa, không thì precreate-core ở bước 3 sẽ báo lỗi
-# "already exists" hoặc giữ lại file rác từ config cũ.
+# Bước 2: Xóa collection cũ (nếu có) — cần deleteInstanceDir để xóa thư mục
+# core (gồm conf/ copy cũ), không thì precreate-core ở bước 3 thấy thư mục đã
+# có, bỏ qua không copy, và core vẫn chạy schema cũ.
 echo -e "${BLUE}📋 Bước 2: Xóa collection cũ (nếu có)...${NC}"
 CORE_CHECK=$(curl -s "${SOLR_URL}/admin/cores?action=STATUS&core=${COLLECTION_NAME}" 2>/dev/null)
 if echo "$CORE_CHECK" | grep -q "\"name\":\"${COLLECTION_NAME}\""; then
@@ -82,7 +95,7 @@ fi
 echo ""
 
 # Bước 3: Tạo core mới trên đĩa (KHÔNG qua CoreAdmin API — xem lý do ở đầu file)
-echo -e "${BLUE}📋 Bước 3: Tạo core ${COLLECTION_NAME} trên đĩa từ configset mới nhất...${NC}"
+echo -e "${BLUE}📋 Bước 3: Tạo core ${COLLECTION_NAME} trên đĩa từ ${CONFIGSET_PATH}...${NC}"
 CREATE_OUTPUT=$(docker exec ${CONTAINER_NAME} /opt/solr/docker/scripts/precreate-core "${COLLECTION_NAME}" "${CONFIGSET_PATH}" 2>&1)
 echo "$CREATE_OUTPUT"
 if ! echo "$CREATE_OUTPUT" | grep -qi "^Created\|already exists"; then

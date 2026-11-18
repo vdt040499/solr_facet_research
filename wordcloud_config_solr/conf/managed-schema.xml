@@ -72,17 +72,17 @@
     <field name="_version_"             type="long"      indexed="true" stored="true" multiValued="false"/>
     <dynamicField name="random_*"       type="random"    indexed="true" />
     <field name="language"              type="int"       docValues="false" indexed="true" stored="true" multiValued="false" />
-    <field name="search_text_cloud" 
-          type="text_cloud_vn" 
-          indexed="true" 
-          stored="false" 
-          multiValued="true"/>
+    <field name="link_shared_id"        type="string"    docValues="true" indexed="true" stored="true" multiValued="false" />
+    <field name="ai_is_noisy"             type="boolean"   docValues="false" indexed="true" stored="true" multiValued="false" />
+    <field name="ai_mention_tags"          type="int"       docValues="false" indexed="false" stored="true" multiValued="true" />
+    <field name="ai_mention_attributes"    type="int"       docValues="false" indexed="false" stored="true" multiValued="true" />
+    <field name="content"               type="text_vi_cloud" indexed="true" stored="true" multiValued="true" /> <!-- word cloud phrases -->
+    <field name="hashtags"              type="text_hashtag"  indexed="true" stored="true" multiValued="true" /> <!-- hashtag facet -->
   </fields>
   <uniqueKey>id</uniqueKey>
   <copyField name="search_text_exactly" source="search_text" dest="search_text_exactly"  />
   <copyField name="effect_exactly" source="effect" dest="effect_exactly"  />
   <copyField name="sound_exactly" source="sound" dest="sound_exactly"  />
-  <copyField source="search_text" dest="search_text_cloud"/>
 
   <types>
     <fieldType name="uuid" class="solr.UUIDField" indexed="true" />
@@ -172,22 +172,54 @@
         <filter class="solr.LowerCaseFilterFactory"/>
       </analyzer>
     </fieldType>
-    <fieldType name="text_cloud_vn" class="solr.TextField" positionIncrementGap="100">
+    <!-- Word cloud: segments Vietnamese phrases (VietnameseTokenizer). Used to facet top phrases. -->
+    <fieldType name="text_vi_cloud" class="solr.TextField" positionIncrementGap="100">
       <analyzer type="index">
-        <charFilter class="solr.HTMLStripCharFilterFactory"/> 
-        <tokenizer class="org.apache.lucene.analysis.vi.VietnameseTokenizerFactory" annotators="wseg,pos" phrases="cloud_phrases.txt"/>
+        <charFilter class="solr.HTMLStripCharFilterFactory"/>
+        <charFilter class="solr.PatternReplaceCharFilterFactory"
+                    pattern="(?&lt;![\p{L}\p{M}\p{N}_])#[\p{L}\p{M}\p{N}_]+"
+                    replacement=" "/>
+        <tokenizer class="org.apache.lucene.analysis.vi.VietnameseTokenizerFactory" annotators="wseg,pos"/>
         <filter class="solr.LowerCaseFilterFactory"/>
         <filter class="org.apache.lucene.analysis.vi.VietnameseStopFilterFactory"/>
         <filter class="solr.PatternReplaceFilterFactory"
                 pattern="^[\p{P}\p{S}]+$"
                 replacement=""/>
+        <filter class="solr.PatternReplaceFilterFactory"
+                pattern="_+"
+                replacement=" "
+                replace="all"/>
+        <filter class="solr.TrimFilterFactory"/>
         <filter class="solr.TypeTokenFilterFactory"
                 types="skip_token_types.txt"
                 useWhitelist="false"/>
         <filter class="solr.LengthFilterFactory" min="1" max="200"/>
       </analyzer>
       <analyzer type="query">
-        <tokenizer class="org.apache.lucene.analysis.vi.VietnameseTokenizerFactory" phrases="cloud_phrases.txt"/>
+        <charFilter class="solr.PatternReplaceCharFilterFactory"
+                    pattern="(?&lt;![\p{L}\p{M}\p{N}_])#[\p{L}\p{M}\p{N}_]+"
+                    replacement=" "/>
+        <tokenizer class="org.apache.lucene.analysis.vi.VietnameseTokenizerFactory"/>
+        <filter class="solr.LowerCaseFilterFactory"/>
+        <filter class="solr.PatternReplaceFilterFactory"
+                pattern="_+"
+                replacement=" "
+                replace="all"/>
+        <filter class="solr.TrimFilterFactory"/>
+      </analyzer>
+    </fieldType>
+    <!-- Hashtag: extracts only #tag tokens. Used to facet top hashtags. -->
+    <fieldType name="text_hashtag" class="solr.TextField" positionIncrementGap="100">
+      <analyzer type="index">
+        <charFilter class="solr.HTMLStripCharFilterFactory"/>
+        <tokenizer class="solr.PatternTokenizerFactory"
+                   pattern="(?&lt;![\p{L}\p{M}\p{N}_])#[\p{L}\p{M}\p{N}_]+"
+                   group="0"/>
+        <filter class="solr.LowerCaseFilterFactory"/>
+        <filter class="solr.LengthFilterFactory" min="2" max="200"/>
+      </analyzer>
+      <analyzer type="query">
+        <tokenizer class="solr.KeywordTokenizerFactory"/>
         <filter class="solr.LowerCaseFilterFactory"/>
       </analyzer>
     </fieldType>

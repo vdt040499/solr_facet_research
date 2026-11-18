@@ -1,22 +1,52 @@
 services:
-  solr_9:
+  # solr_9:
+  #   image: solr:9.10.1
+  #   container_name: solr_9
+  #   ports:
+  #     - "8983:8983"
+  #   volumes:
+  #     - solr_data_9:/var/solr
+  #     - ./wordcloud_config_solr:/opt/solr/server/solr/configsets/wordcloud_config
+  #   command: solr-precreate topic_10236707 /opt/solr/server/solr/configsets/wordcloud_config
+  #   environment:
+  #     - SOLR_HEAP=${SOLR_HEAP:-2g}
+  #   restart: always
+  #   networks:
+  #     - solr_network
+
+  # Test container: starts from Solr's built-in _default configset and only replaces
+  # the files our schema/solrconfig actually need, one file per mount.
+  # The plugin jars are NOT in the configset: they are mounted to a path outside
+  # Solr home and loaded through the <lib> directive in solrconfig.xml.
+  solr_9_libtest:
     image: solr:9.10.1
-    container_name: solr_9
+    container_name: solr_9_libtest
     ports:
-      - "8983:8983"
+      - "${SOLR_LIBTEST_PORT:-8984}:8983"
     volumes:
-      - solr_data_9:/var/solr
-      - ./wordcloud_config_solr:/opt/solr/server/solr/configsets/wordcloud_config
-    command: solr-precreate topic_10236707 /opt/solr/server/solr/configsets/wordcloud_config
+      - solr_data_9_libtest:/var/solr
+      # Files that exist in _default but differ -> replaced
+      - ./wordcloud_config_solr/conf/managed-schema.xml:/opt/solr/server/solr/configsets/_default/conf/managed-schema.xml:ro
+      - ./wordcloud_config_solr/conf/solrconfig.xml:/opt/solr/server/solr/configsets/_default/conf/solrconfig.xml:ro
+      - ./wordcloud_config_solr/conf/stopwords.txt:/opt/solr/server/solr/configsets/_default/conf/stopwords.txt:ro
+      - ./wordcloud_config_solr/conf/protwords.txt:/opt/solr/server/solr/configsets/_default/conf/protwords.txt:ro
+      # Files referenced by the schema but missing from _default -> added
+      - ./wordcloud_config_solr/conf/wdfftypes.txt:/opt/solr/server/solr/configsets/_default/conf/wdfftypes.txt:ro
+      - ./wordcloud_config_solr/conf/cloud_phrases.txt:/opt/solr/server/solr/configsets/_default/conf/cloud_phrases.txt:ro
+      - ./wordcloud_config_solr/conf/skip_token_types.txt:/opt/solr/server/solr/configsets/_default/conf/skip_token_types.txt:ro
+      # Plugin jars + VnCoreNLP models/, temporarily placed outside Solr home
+      - ./wordcloud_config_solr/lib:${SOLR_PLUGIN_LIB_DIR:-/opt/solr-plugin-lib}:ro
+    command: solr-precreate topic_10236707 /opt/solr/server/solr/configsets/_default
     environment:
-      # Mặc định Solr chỉ 512MB heap, không đủ khi insert batch lớn + POS tagger (OutOfMemoryError)
       - SOLR_HEAP=${SOLR_HEAP:-2g}
+      - SOLR_OPTS=-Dsolr.plugin.lib.dir=${SOLR_PLUGIN_LIB_DIR:-/opt/solr-plugin-lib} -Dsolr.config.lib.enabled=true -Dsolr.allowPaths=${SOLR_PLUGIN_LIB_DIR:-/opt/solr-plugin-lib}
     restart: always
     networks:
       - solr_network
 
 volumes:
-  solr_data_9:
+  # solr_data_9:
+  solr_data_9_libtest:
 
 networks:
   solr_network:

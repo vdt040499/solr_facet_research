@@ -29,9 +29,9 @@ else
 fi
 
 # Cấu hình Solr 9
-CONTAINER_NAME="solr_9"
-SOLR_URL="http://localhost:8983/solr"
-COLLECTION_NAME="topic_140975"
+CONTAINER_NAME="solr_9_libtest"
+SOLR_URL="http://localhost:8984/solr"
+COLLECTION_NAME="topic_10236707"
 
 # Màu sắc
 GREEN='\033[0;32m'

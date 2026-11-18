@@ -37,7 +37,17 @@
   -->
   <luceneMatchVersion>9.11</luceneMatchVersion>
 
-  <!-- <lib dir="/opt/solr/server/lib" regex=".*\.jar" /> -->
+  <!-- Plugin jars (solr-vn-analyzer-1.0.jar, VnCoreNLP-1.2.jar) live in
+       /var/solr/data/lib (default below), together with the wordsegmenter
+       models/ dir, which must sit next to VnCoreNLP-1.2.jar.
+       Override the directory with -Dsolr.plugin.lib.dir=... via SOLR_OPTS;
+       it must exist with the same path on every node. Do not also set
+       sharedLib in solr.xml for the same jars, or they get loaded twice.
+       Solr 9.10 REQUIRES this JVM flag or the core fails to load:
+         -Dsolr.config.lib.enabled=true   (lib directives are off by default)
+       If you move the lib dir outside Solr home, also set
+         -Dsolr.allowPaths=<same dir> -->
+  <lib dir="${solr.plugin.lib.dir:/var/solr/data/lib}" regex=".*\.jar" />
 
   <!-- Data Directory
 

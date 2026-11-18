@@ -7,8 +7,10 @@ nội dung văn bản chính của mention), đúng theo BR-27 của FRD 20-F01.
 Lý do: `search_text` là mảng nhiều phần tử; phần tử số 1 (index 0) thường
 rỗng hoặc là tiêu đề ngắn, phần tử số 3 (index 2) — khi có — là chuỗi JSON
 thô kiểu Facebook (`{"ynm_des":"...", "ynm_name":"..."}`), không phải lời
-người dùng viết ra. Config copyField hiện tại copy nguyên cả mảng vào
-search_text_cloud, làm rác wordcloud với các token "name", "ynm", "{", "}".
+người dùng viết ra. Vì vậy KHÔNG copyField từ `search_text`: script này ghi
+search_text[1] vào 2 field `content` (cụm từ word cloud) và `hashtags`
+(giống việc luồng copy data của app sẽ làm, BR-27 / BR-31). Solr analyzer tự
+sinh cụm / hashtag lúc index. Thiếu bước này thì 2 field rỗng và facet ra 0 bucket.
 
 Đọc/ghi theo stream (ijson) — không load nguyên file vào RAM, an toàn với
 file lớn hơn RAM khả dụng.
@@ -19,6 +21,11 @@ Usage: python extract_search_text_content.py <input.json> <output.json> [limit]
 import sys
 import json
 import ijson
+
+# Field đích trong schema topic (FRD 20-F01 S9), app ghi văn bản gốc vào cả 2.
+# Dữ liệu test local đều là topic Việt Nam nên cloud luôn được sinh (BR-28/BR-32).
+CONTENT_FIELD = 'content'
+HASHTAGS_FIELD = 'hashtags'
 
 if sys.platform == 'win32':
     import io
@@ -38,6 +45,8 @@ def extract(input_file, output_file, limit=None):
             st = doc.get('search_text')
             if isinstance(st, list) and len(st) > 1 and isinstance(st[1], str) and st[1].strip():
                 doc['search_text'] = [st[1]]
+                doc[CONTENT_FIELD] = [st[1]]
+                doc[HASHTAGS_FIELD] = [st[1]]
                 kept_index1 += 1
             else:
                 # Không có phần tử số 2 hợp lệ — giữ nguyên document (không

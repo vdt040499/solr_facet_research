@@ -66,7 +66,7 @@ curl -X POST "http://localhost:8983/solr/topic_140975/update?commit=true" \
 ### Kiểm tra nhanh kết quả facet
 
 ```bash
-curl "http://localhost:8983/solr/topic_10236707/select?q=*:*&rows=0&facet=true&facet.field=search_text_cloud&facet.sort=count&facet.limit=50&facet.mincount=1"
+curl "http://localhost:8983/solr/topic_10236707/select?q=*:*&rows=0&facet=true&facet.field=content&facet.sort=count&facet.limit=50&facet.mincount=1"
 ```
 
 ## Thư mục khác
