@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Lọc field `search_text` của mỗi document, chỉ giữ phần tử số 2 (index 1 —
-nội dung văn bản chính của mention), đúng theo BR-27 của FRD 20-F01.
+Với mỗi document, lấy phần tử số 2 (index 1 — nội dung văn bản chính của
+mention, theo BR-27 của FRD 20-F01) của `search_text` và ghi vào field `content`.
 
 Lý do: `search_text` là mảng nhiều phần tử; phần tử số 1 (index 0) thường
 rỗng hoặc là tiêu đề ngắn, phần tử số 3 (index 2) — khi có — là chuỗi JSON
 thô kiểu Facebook (`{"ynm_des":"...", "ynm_name":"..."}`), không phải lời
-người dùng viết ra. Vì vậy KHÔNG copyField từ `search_text`: script này ghi
-search_text[1] vào 2 field `content` (cụm từ word cloud) và `hashtags`
-(giống việc luồng copy data của app sẽ làm, BR-27 / BR-31). Solr analyzer tự
-sinh cụm / hashtag lúc index. Thiếu bước này thì 2 field rỗng và facet ra 0 bucket.
+người dùng viết ra. Vì vậy `content` chỉ nhận search_text[1] (giống việc luồng
+copy data của app sẽ làm, BR-27 / BR-31). Analyzer của `content` (text_vi_cloud)
+tự sinh cụm từ lẫn hashtag (token có dấu #) lúc index để facet word cloud.
+
+`search_text` được GIỮ NGUYÊN (đủ mảng, analyzer text_vi) để kết quả search
+khớp tuyệt đối với Solr testing.
 
 Đọc/ghi theo stream (ijson) — không load nguyên file vào RAM, an toàn với
 file lớn hơn RAM khả dụng.
@@ -22,10 +24,10 @@ import sys
 import json
 import ijson
 
-# Field đích trong schema topic (FRD 20-F01 S9), app ghi văn bản gốc vào cả 2.
-# Dữ liệu test local đều là topic Việt Nam nên cloud luôn được sinh (BR-28/BR-32).
+# Field nguồn và field đích trong schema topic (FRD 20-F01 S9)
+SOURCE_FIELD = 'search_text'
 CONTENT_FIELD = 'content'
-HASHTAGS_FIELD = 'hashtags'
+CONTENT_SOURCE_INDEX = 1  # phần tử số 2 của search_text
 
 if sys.platform == 'win32':
     import io
@@ -42,19 +44,14 @@ def extract(input_file, output_file, limit=None):
         fout.write('[\n')
         first = True
         for doc in ijson.items(fin, 'item'):
-            st = doc.get('search_text')
-            if isinstance(st, list) and len(st) > 1 and isinstance(st[1], str) and st[1].strip():
-                doc['search_text'] = [st[1]]
-                doc[CONTENT_FIELD] = [st[1]]
-                doc[HASHTAGS_FIELD] = [st[1]]
+            st = doc.get(SOURCE_FIELD)
+            if (isinstance(st, list) and len(st) > CONTENT_SOURCE_INDEX
+                    and isinstance(st[CONTENT_SOURCE_INDEX], str) and st[CONTENT_SOURCE_INDEX].strip()):
+                doc[CONTENT_FIELD] = [st[CONTENT_SOURCE_INDEX]]
                 kept_index1 += 1
             else:
-                # Không có phần tử số 2 hợp lệ — giữ nguyên document (không
-                # có gì để tách cụm ở field này, khớp BR-32: vẫn insert bình
-                # thường, không báo lỗi), nhưng xoá search_text_cloud rác
-                # nếu search_text vốn có nhiều phần tử.
-                if isinstance(st, list):
-                    doc['search_text'] = st[:1] if st else []
+                # Không có phần tử số 2 hợp lệ — vẫn insert bình thường, không báo
+                # lỗi (BR-32), chỉ là document không có content để facet.
                 empty_or_missing += 1
 
             if not first:

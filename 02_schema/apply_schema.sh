@@ -44,7 +44,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${REPO_ROOT}"
 
-COLLECTION_NAME="${1:-topic_10236707}"
+COLLECTION_NAME="${1:-topic_140975}"
 
 # Cấu hình Solr 9
 SERVICE_NAME="solr_9_libtest"           # Service name trong docker-compose

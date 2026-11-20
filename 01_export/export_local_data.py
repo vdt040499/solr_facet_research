@@ -66,7 +66,7 @@ def export_data(solr_url, output_file, batch_size=1000):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Export data from Solr to JSON")
-    parser.add_argument("--url", default="http://localhost:8985/solr/topic_10236707", help="Solr Core URL")
+    parser.add_argument("--url", default="http://localhost:8985/solr/topic_140975", help="Solr Core URL")
     parser.add_argument("--output", default="exported_new.json", help="Output JSON file")
     
     args = parser.parse_args()

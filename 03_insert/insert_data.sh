@@ -31,7 +31,7 @@ fi
 # Cấu hình Solr 9
 CONTAINER_NAME="solr_9_libtest"
 SOLR_URL="http://localhost:8984/solr"
-COLLECTION_NAME="topic_10236707"
+COLLECTION_NAME="topic_140975"
 
 # Màu sắc
 GREEN='\033[0;32m'

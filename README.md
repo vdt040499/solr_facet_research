@@ -8,7 +8,7 @@ Test tách cụm từ (wordcloud) trên **Solr 9.11** bằng plugin `VietnameseT
 
 | Container | Config                   | Port | Core             |
 | --------- | ------------------------ | ---- | ---------------- |
-| `solr_9`  | `wordcloud_config_solr/` | 8983 | `topic_10236707` |
+| `solr_9`  | `wordcloud_config_solr/` | 8983 | `topic_140975` |
 
 
 ## Workflow — theo đúng thứ tự dùng
@@ -32,7 +32,7 @@ docker-compose up -d
 python 01_export/export_testing_data.py
 
 # Hoặc dump lại data đang có trong container local (để chụp snapshot)
-python 01_export/export_local_data.py --url http://localhost:8983/solr/topic_10236707 --output snapshot.json
+python 01_export/export_local_data.py --url http://localhost:8983/solr/topic_140975 --output snapshot.json
 
 # Nếu nguồn là JSONL, đổi sang JSON array trước
 python 01_export/convert_jsonl_to_json.py input.jsonl output.json
@@ -65,8 +65,14 @@ curl -X POST "http://localhost:8983/solr/topic_140975/update?commit=true" \
 
 ### Kiểm tra nhanh kết quả facet
 
+Search dùng `search_text` (type `text_vi`, giữ đủ mảng, kết quả khớp Solr testing). Word cloud và hashtag facet trên field riêng `content` (type `text_vi_cloud`, ghi từ `search_text[1]`; hashtag là token giữ dấu `#`):
+
 ```bash
-curl "http://localhost:8983/solr/topic_10236707/select?q=*:*&rows=0&facet=true&facet.field=content&facet.sort=count&facet.limit=50&facet.mincount=1"
+# Cụm từ (token có dấu cách, tức từ ghép 2 tiếng trở lên)
+curl "http://localhost:8983/solr/topic_140975/select?q=*:*&rows=0&facet=true&facet.field=content&facet.sort=count&facet.limit=50&facet.mincount=1&facet.matches=.*%20.*"
+
+# Hashtag (token bắt đầu bằng #)
+curl "http://localhost:8983/solr/topic_140975/select?q=*:*&rows=0&facet=true&facet.field=content&facet.sort=count&facet.limit=50&facet.mincount=1&facet.prefix=%23"
 ```
 
 ## Thư mục khác

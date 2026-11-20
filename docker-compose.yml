@@ -7,7 +7,7 @@ services:
   #   volumes:
   #     - solr_data_9:/var/solr
   #     - ./wordcloud_config_solr:/opt/solr/server/solr/configsets/wordcloud_config
-  #   command: solr-precreate topic_10236707 /opt/solr/server/solr/configsets/wordcloud_config
+  #   command: solr-precreate topic_140975 /opt/solr/server/solr/configsets/wordcloud_config
   #   environment:
   #     - SOLR_HEAP=${SOLR_HEAP:-2g}
   #   restart: always
@@ -36,7 +36,7 @@ services:
       - ./wordcloud_config_solr/conf/skip_token_types.txt:/opt/solr/server/solr/configsets/_default/conf/skip_token_types.txt:ro
       # Plugin jars + VnCoreNLP models/, temporarily placed outside Solr home
       - ./wordcloud_config_solr/lib:${SOLR_PLUGIN_LIB_DIR:-/opt/solr-plugin-lib}:ro
-    command: solr-precreate topic_10236707 /opt/solr/server/solr/configsets/_default
+    command: solr-precreate topic_140975 /opt/solr/server/solr/configsets/_default
     environment:
       - SOLR_HEAP=${SOLR_HEAP:-2g}
       - SOLR_OPTS=-Dsolr.plugin.lib.dir=${SOLR_PLUGIN_LIB_DIR:-/opt/solr-plugin-lib} -Dsolr.config.lib.enabled=true -Dsolr.allowPaths=${SOLR_PLUGIN_LIB_DIR:-/opt/solr-plugin-lib}
