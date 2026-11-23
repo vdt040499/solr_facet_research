@@ -32,6 +32,7 @@ services:
       - ./wordcloud_config_solr/conf/protwords.txt:/opt/solr/server/solr/configsets/_default/conf/protwords.txt:ro
       # Files referenced by the schema but missing from _default -> added
       - ./wordcloud_config_solr/conf/wdfftypes.txt:/opt/solr/server/solr/configsets/_default/conf/wdfftypes.txt:ro
+      - ./wordcloud_config_solr/conf/wdfftypes_cloud.txt:/opt/solr/server/solr/configsets/_default/conf/wdfftypes_cloud.txt:ro
       - ./wordcloud_config_solr/conf/cloud_phrases.txt:/opt/solr/server/solr/configsets/_default/conf/cloud_phrases.txt:ro
       - ./wordcloud_config_solr/conf/skip_token_types.txt:/opt/solr/server/solr/configsets/_default/conf/skip_token_types.txt:ro
       # Plugin jars + VnCoreNLP models/, temporarily placed outside Solr home
